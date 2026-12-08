@@ -183,11 +183,30 @@ body.ro .edit-only { display: none !important; }
 body:not(.is-admin) .admin-only { display: none !important; }
 body.logged-out { grid-template-columns: 1fr; }
 body.logged-out .side { display: none; }
-.side-user { margin-top: auto; border-top: 1px solid var(--side-line); padding: 14px 10px 0; font-size: 13px; }
-.side-user .who { color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-user .role { color: var(--side-muted); font-size: 12px; margin-bottom: 10px; }
-.side-user button { background: none; border: 0; color: var(--side-ink); padding: 5px 0; cursor: pointer; font-size: 13.5px; display: block; }
-.side-user button:hover { color: #fff; }
+.side-foot { margin-top: auto; border-top: 1px solid var(--side-line); padding-top: 12px; display: flex; flex-direction: column; gap: 2px; }
+.side-user { font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.side-user .who { color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 12px; }
+.side-user .role { color: var(--side-muted); font-size: 12px; margin-bottom: 8px; padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border-radius: 10px; background: none; border: 0; color: var(--side-ink); cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; white-space: nowrap; }
+.side-btn svg { width: 18px; height: 18px; flex: none; }
+.side-btn:hover { background: var(--side-hover); color: #fff; }
+.side-collapse svg { transition: transform .2s; }
+
+/* Barra contraída: solo íconos, como en DEC Performance */
+.side, main { transition: padding .18s; }
+body { transition: grid-template-columns .18s ease; }
+body.collapsed { grid-template-columns: 78px 1fr; }
+body.collapsed .side { padding: 18px 10px; }
+body.collapsed .side .t, body.collapsed .logo-t, body.collapsed .side-label, body.collapsed .side-user .who, body.collapsed .side-user .role,
+body.collapsed .side-brands .grow, body.collapsed .side-brands .badge { display: none; }
+body.collapsed .logo { justify-content: center; padding: 4px 0 18px; }
+body.collapsed .side-nav a, body.collapsed .side-btn, body.collapsed .side-brands a { justify-content: center; padding: 11px 0; }
+body.collapsed .side-brands { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--side-line); }
+body.collapsed .side-brands .dot { width: 11px; height: 11px; }
+body.collapsed .side-add { padding: 11px 0; }
+body.collapsed .side-collapse svg { transform: rotate(180deg); }
+body.logged-out.collapsed { grid-template-columns: 1fr; }
+@media (max-width: 860px) { .side-collapse { display: none; } body.collapsed { grid-template-columns: 1fr; } }
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(1200px 600px at 50% -10%, rgba(91, 141, 239, .12), transparent 60%); }
 .login-card { width: min(410px, 100%); padding: 32px 30px; box-shadow: var(--shadow); }
 .login-card .logo { color: var(--ink); padding: 0 0 20px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }

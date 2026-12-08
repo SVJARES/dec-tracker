@@ -87,13 +87,14 @@ async function loadBrands() {
 }
 function renderSide() {
   const cur = location.hash.match(/marca\/(\d+)/)?.[1];
-  $('#side-brands').innerHTML = S.brands.map((b) => `<a href="#/marca/${b.id}/resumen" class="${String(b.id) === cur ? 'on' : ''}">
+  $('#side-brands').innerHTML = S.brands.map((b) => `<a href="#/marca/${b.id}/resumen" title="${esc(b.name)}" class="${String(b.id) === cur ? 'on' : ''}">
     <span class="dot" style="background:${esc(b.color)}"></span><span class="grow">${esc(b.name)}</span>${b.demo ? '<span class="badge demo">demo</span>' : ''}</a>`).join('')
     || '<div class="muted" style="padding:6px 10px;font-size:13px">Todavía no hay marcas</div>';
   $$('.side-nav a').forEach((a) => a.classList.toggle('on', (a.dataset.nav === 'home' && (location.hash === '' || location.hash === '#/')) || (a.dataset.nav !== 'home' && location.hash.startsWith('#/' + a.dataset.nav))));
   if (ME) {
     $('#side-user').innerHTML = `<div class="who" title="${esc(ME.email)}">${esc(ME.name || ME.email)}</div><div class="role">${ROLE_NAMES[ME.role] || ''} · ${esc(ME.email)}</div>
-      <button id="pw-btn">Cambiar mi clave</button><button id="logout-btn">Salir</button>`;
+      <button id="pw-btn" class="side-btn" title="Cambiar mi clave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M18 5l2 2"/></svg><span class="t">Cambiar mi clave</span></button>
+      <button id="logout-btn" class="side-btn" title="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="t">Salir</span></button>`;
     $('#logout-btn').onclick = async () => { await api('POST', '/api/auth/logout'); ME = null; showLogin(); };
     $('#pw-btn').onclick = changeMyPassword;
   }
@@ -915,6 +916,15 @@ function editUser(u, app) {
 
 // ---------- inicio ----------
 $('#side-add').onclick = openAddBrand;
+// Barra izquierda contraíble, como en el tablero DEC Performance (se acuerda de cómo la dejaste).
+function setCollapsed(on) {
+  document.body.classList.toggle('collapsed', on);
+  const b = $('#side-collapse'); b.title = on ? 'Expandir barra' : 'Contraer barra'; $('.t', b).textContent = on ? 'Expandir barra' : 'Contraer barra';
+  $$('.side-nav a').forEach((a) => { a.title = on ? $('.t', a).textContent : ''; });
+  localStorage.setItem('sideCollapsed', on ? '1' : '0');
+}
+$('#side-collapse').onclick = () => setCollapsed(!document.body.classList.contains('collapsed'));
+setCollapsed(localStorage.getItem('sideCollapsed') === '1');
 async function start() {
   applyRole();
   await loadCatalog(); await loadBrands(); router();
