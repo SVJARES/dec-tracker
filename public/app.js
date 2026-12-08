@@ -686,10 +686,15 @@ async function tabConnections(el, id) {
     ${BRAND.demo ? '<div class="notice info">Esta es la marca de ejemplo: sus datos son inventados y no se conecta a nada. Creá una marca real para conectar cuentas.</div>' : ''}
     <div class="two-eq">
       <div class="card card-pad"><h2>Meta Ads</h2>
-        ${!settings.meta_token_set ? '<div class="notice">Primero cargá el token de Meta de la agencia en <a href="#/ajustes">Ajustes de agencia</a> (se hace una sola vez para todas las marcas).</div>' : ''}
+        <div class="field" style="margin-bottom:12px"><label>Token de Meta de esta marca ${BRAND.meta_token_set ? `<span class="badge good">cargado ${esc(BRAND.meta_token_hint)}</span>` : settings.meta_token_set ? '<span class="badge">usa el de la agencia</span>' : '<span class="badge warn">falta</span>'}</label>
+          <div class="row"><input type="password" id="mt-token" class="grow" autocomplete="off" placeholder="${BRAND.meta_token_set ? 'Dejá vacío para no cambiarlo' : 'Pegá el token del Business Manager del cliente (EAA…)'}" ${BRAND.demo ? 'disabled' : ''}>
+          <button class="btn" id="mt-save" ${BRAND.demo ? 'disabled' : ''}>Guardar</button>${BRAND.meta_token_set ? '<button class="btn danger" id="mt-clear">Quitar</button>' : ''}</div>
+          <span class="hint">Se genera en el Business Manager del cliente (usuario del sistema → Generar token). Si lo dejás vacío, se usa el token de la agencia.</span>
+          <div class="muted" id="mt-out" style="font-size:12.5px;margin-top:4px"></div></div>
+        ${!settings.meta_token_set && !BRAND.meta_token_set ? '<div class="notice">Pegá arriba el token del Business Manager del cliente, o cargá uno de la agencia en <a href="#/ajustes">Ajustes de agencia</a>.</div>' : ''}
         ${BRAND.meta_accounts.map((a) => `<div class="conn"><div class="conn-logo" style="background:#1877f2">f</div><div class="grow"><b>${esc(a.name)}</b><div class="muted" style="font-size:12.5px">act_${esc(a.account_id)}${a.currency ? ' · ' + esc(a.currency) : ''} · ${a.last_sync ? 'actualizada ' + esc(a.last_sync) + ' (UTC)' : 'todavía sin sincronizar'}</div></div>
           <button class="btn small danger" data-meta-del="${a.id}">Quitar</button></div>`).join('') || '<p class="muted">Sin cuentas publicitarias conectadas.</p>'}
-        <div class="row" style="margin-top:12px"><button class="btn primary" id="meta-pick" ${!settings.meta_token_set || BRAND.demo ? 'disabled' : ''}>+ Elegir cuenta publicitaria</button></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="meta-pick" ${(!settings.meta_token_set && !BRAND.meta_token_set) || BRAND.demo ? 'disabled' : ''}>+ Elegir cuenta publicitaria</button></div>
         <div class="row" style="margin-top:10px"><input type="text" id="meta-manual" placeholder="o pegá el ID de la cuenta (solo números)" style="width:280px" ${BRAND.demo ? 'disabled' : ''}><button class="btn" id="meta-add" ${BRAND.demo ? 'disabled' : ''}>Agregar</button></div>
       </div>
       <div class="card card-pad"><h2>Mercado Libre</h2>
@@ -725,6 +730,19 @@ async function tabConnections(el, id) {
       </div>
     </div>`;
   $('#meta-pick').onclick = () => pickMetaAccount(id, el);
+  $('#mt-save').onclick = async () => {
+    const v = $('#mt-token').value.trim(); if (!v) { toast('Pegá el token primero'); return; }
+    try {
+      $('#mt-out').textContent = 'Probando el token con Meta…';
+      BRAND = await api('PUT', `/api/brands/${id}`, { meta_token: v }); $('#mt-token').value = '';
+      const l = await api('GET', `/api/meta/adaccounts?brand=${id}`);
+      toast(`Token guardado: ve ${l.length} cuenta${l.length === 1 ? '' : 's'} publicitaria${l.length === 1 ? '' : 's'}`); router();
+    } catch (e) { $('#mt-out').textContent = e.message; toast(e.message); }
+  };
+  if ($('#mt-clear')) $('#mt-clear').onclick = async () => {
+    if (!confirm('¿Quitar el token de Meta de esta marca? Va a usar el de la agencia (si hay).')) return;
+    BRAND = await api('PUT', `/api/brands/${id}`, { meta_token_clear: true }); router();
+  };
   $('#meta-add').onclick = async () => { try { await api('POST', `/api/brands/${id}/meta-accounts`, { account_id: $('#meta-manual').value }); afterConnect(id); } catch (e) { toast(e.message); } };
   $$('[data-meta-del]', el).forEach((b) => b.onclick = async () => { if (!confirm('¿Quitar esta cuenta de la marca? Los datos ya traídos se conservan.')) return; await api('DELETE', `/api/brands/${id}/meta-accounts/${b.dataset.metaDel}`); router(); });
   $$('[data-ml-del]', el).forEach((b) => b.onclick = async () => { if (!confirm('¿Desconectar esta cuenta de Mercado Libre? Los datos ya traídos se conservan.')) return; await api('DELETE', `/api/brands/${id}/ml-accounts/${b.dataset.mlDel}`); router(); });
@@ -755,9 +773,9 @@ async function afterConnect(id) {
   router();
 }
 async function pickMetaAccount(id, el) {
-  const m = modal('<h2>Elegir cuenta publicitaria</h2><p class="sub">Cuentas a las que tiene acceso el usuario del sistema de la agencia.</p><div class="loading">Buscando cuentas…</div>', { wide: true });
+  const m = modal('<h2>Elegir cuenta publicitaria</h2><p class="sub">Cuentas que ve el token de esta marca (o el de la agencia).</p><div class="loading">Buscando cuentas…</div>', { wide: true });
   try {
-    const list = await api('GET', '/api/meta/adaccounts');
+    const list = await api('GET', `/api/meta/adaccounts?brand=${id}`);
     const used = new Set(BRAND.meta_accounts.map((a) => a.account_id));
     m.innerHTML = `<h2>Elegir cuenta publicitaria</h2><p class="sub">${list.length} cuentas encontradas.</p>
       <input type="text" id="ma-q" placeholder="Buscar por nombre o ID" style="width:100%;margin-top:10px">

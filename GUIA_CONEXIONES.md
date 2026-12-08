@@ -42,12 +42,26 @@ Necesitás una app de Meta y un "usuario del sistema" del Business Manager de la
 
 Cuando entre un cliente nuevo, solo hay que repetir el paso 3 con su cuenta publicitaria.
 
+### Opción B: cada cliente con su propio Business Manager (token por marca)
+
+Si el cliente tiene su propio Business Manager y ustedes entran con su Facebook, se hace lo mismo **adentro del Business del cliente**:
+
+1. Con el Facebook del cliente: https://developers.facebook.com/apps → **Crear app** → tipo **Empresa (Business)** → asociala al **Business Manager del cliente** → agregá **API de marketing**.
+2. business.facebook.com/settings (del cliente) → **Usuarios del sistema** → **Agregar** → "DEC Tracker", rol **Administrador**.
+3. **Asignar activos** → **Cuentas publicitarias** → la del cliente → **Ver rendimiento**.
+4. **Generar token** → la app del paso 1 → vencimiento **Nunca** → permisos **ads_read** y **business_management** → copiarlo.
+5. En el Tracker: la marca → **Conexiones → Meta Ads → Token de Meta de esta marca** → pegarlo → **Guardar**.
+   La app lo prueba con Meta antes de guardarlo: si Meta lo rechaza, avisa y no lo guarda.
+6. **+ Elegir cuenta publicitaria** → la del cliente → **Conectar**.
+
+Si la marca tiene token propio usa ese; si no, usa el de Ajustes de agencia. El token nunca se muestra entero (solo sus últimos 6 caracteres).
+
 ## 2. Mercado Libre (una sola vez para toda la agencia)
 
 1. Entrá a https://developers.mercadolibre.com.ar/devcenter con la cuenta de Mercado Libre de la agencia y tocá **Crear aplicación**.
 2. Completá nombre, nombre corto, descripción y logo.
 3. En **URIs de redirección** poné la dirección pública de la app seguida de `/api/ml/callback`, por ejemplo:
-   `https://dec-tracker.up.railway.app/api/ml/callback`
+   `https://dec-tracker.onrender.com/api/ml/callback`
    (Es la misma que muestra la app en Ajustes de agencia → URL de redirección.)
 4. **PKCE**: dejalo desactivado.
 5. En **Permisos / scopes** marcá: lectura (**read**), acceso sin conexión (**offline_access**) y los temas de **Usuarios**, **Ventas / Órdenes**, **Publicaciones** y **Envíos**.

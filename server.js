@@ -65,8 +65,9 @@ function brandOr404(id) {
 }
 function parseJSON(s, def) { try { const v = s ? JSON.parse(s) : null; return v ?? def; } catch { return def; } }
 function brandOut(b) {
+  const { meta_token: mt, ...rest } = b; // el token nunca sale del servidor
   return {
-    ...b, layout: parseJSON(b.layout, M.DEFAULT_LAYOUT), ads_columns: parseJSON(b.ads_columns, M.DEFAULT_ADS_COLUMNS), targets: parseJSON(b.targets, {}),
+    ...rest, meta_token_set: !!mt, meta_token_hint: mt ? `…${mt.slice(-6)}` : '', layout: parseJSON(b.layout, M.DEFAULT_LAYOUT), ads_columns: parseJSON(b.ads_columns, M.DEFAULT_ADS_COLUMNS), targets: parseJSON(b.targets, {}),
     meta_accounts: db.prepare('SELECT id, account_id, name, currency, last_sync FROM meta_accounts WHERE brand_id = ?').all(b.id),
     ml_accounts: db.prepare('SELECT id, user_id, nickname, site_id, last_sync, expires_at FROM ml_accounts WHERE brand_id = ?').all(b.id),
     syncing: sync.isRunning(b.id),
@@ -92,6 +93,14 @@ route('PUT', '/api/brands/:id', async (req, q, p) => {
   brandOr404(p.id); const b = await readBody(req);
   for (const f of BRAND_FIELDS) if (f in b) db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(b[f], Number(p.id));
   for (const f of ['layout', 'ads_columns', 'targets']) if (f in b) db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(JSON.stringify(b[f]), Number(p.id));
+  // Token de Meta propio de la marca (del Business Manager del cliente). Vacío = no cambiar; meta_token_clear = quitarlo.
+  if (b.meta_token_clear === true) db.prepare("UPDATE brands SET meta_token = '' WHERE id = ?").run(Number(p.id));
+  else if (typeof b.meta_token === 'string' && b.meta_token.trim()) {
+    const t = b.meta_token.trim();
+    if (t.length > 1000 || /s/.test(t)) throw Object.assign(new Error('Ese token no parece válido: copialo de nuevo desde Meta'), { status: 400 });
+    try { await meta.checkToken(t); } catch (e) { throw Object.assign(new Error(`Meta rechazó ese token, no se guardó (${e.message.replace(/^Meta: /, '')}). Copialo de nuevo completo.`), { status: 400 }); }
+    db.prepare('UPDATE brands SET meta_token = ? WHERE id = ?').run(t, Number(p.id));
+  }
   return brandOut(brandOr404(p.id));
 });
 route('DELETE', '/api/brands/:id', (req, q, p) => {
@@ -322,7 +331,12 @@ route('DELETE', '/api/users/:uid', (req, q, p) => {
 });
 
 // ---------- conexiones ----------
-route('GET', '/api/meta/adaccounts', async () => meta.listAdAccounts());
+route('GET', '/api/meta/adaccounts', async (req, q) => {
+  const brand = q.get('brand');
+  if (!brand) return meta.listAdAccounts();
+  if (!A.canSeeBrand(req.user, Number(brand))) throw deny();
+  return meta.listAdAccounts(brandOr404(brand).id);
+});
 route('POST', '/api/brands/:id/meta-accounts', async (req, q, p) => {
   brandOr404(p.id); const b = await readBody(req);
   const acc = String(b.account_id || '').replace(/^act_/, '').trim();
