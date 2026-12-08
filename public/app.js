@@ -112,7 +112,7 @@ async function showLogin() {
   const setup = st.needsSetup;
   const app = $('#app');
   app.innerHTML = `<div class="login-wrap"><div class="card login-card">
-    <div class="logo"><span class="logo-mark"></span><span>DEC Tracker</span></div>
+    <div class="logo">${$('.side .logo')?.innerHTML || 'DEC Performance'}</div>
     ${setup ? (st.setupAllowed
       ? `<h2 style="margin:0 0 4px">Crear el usuario administrador</h2><p class="sub">Es la primera vez que se abre. Este usuario va a poder crear los demás.</p>
         <div class="field"><label>Nombre</label><input type="text" id="l-name" autocomplete="name"></div>`
@@ -253,7 +253,7 @@ function openAddBrand() {
     <div class="field"><label>Notas (opcional)</label><input type="text" id="nb-notes" placeholder="Rubro, responsable, lo que haga falta"></div>
     <div class="err" id="nb-err"></div>
     <div class="modal-actions"><button class="btn" id="nb-cancel">Cancelar</button><button class="btn primary" id="nb-ok">Crear y conectar</button></div>`);
-  const paint = () => $$('#nb-colors label', m).forEach((l) => { l.querySelector('.dot').style.outline = l.querySelector('input').checked ? '2px solid #111827' : 'none'; });
+  const paint = () => $$('#nb-colors label', m).forEach((l) => { l.querySelector('.dot').style.outline = l.querySelector('input').checked ? '2px solid #fff' : 'none'; });
   paint(); $$('#nb-colors input', m).forEach((i) => i.addEventListener('change', paint));
   $('#nb-site', m).addEventListener('change', (e) => { $('#nb-cur', m).value = SITE_CUR[e.target.value] || 'USD'; });
   $('#nb-cancel', m).onclick = closeModal;
@@ -332,14 +332,19 @@ async function tabSummary(el, id) {
       <div class="card"><div class="card-pad" style="padding-bottom:6px"><h2>Campañas de Meta</h2></div>${miniCampaigns(camps)}</div>
       <div class="card"><div class="card-pad" style="padding-bottom:6px"><h2>Productos</h2></div>${miniProducts(prods)}</div>
     </div>`;
+  let prevSeries = null;
   drawChart($('#chart'), sum.series, S.chartKeys);
+  // Período anterior para la línea punteada del gráfico.
+  api('GET', `/api/brands/${id}/summary?from=${sum.prevFrom}&to=${sum.prevTo}`).then((ps) => {
+    prevSeries = ps.series; if ($('#chart')) drawChart($('#chart'), sum.series, S.chartKeys, prevSeries);
+  }).catch(() => {});
   $$('.metric', el).forEach((c) => c.addEventListener('click', () => {
     const k = c.dataset.k; let keys = S.chartKeys.filter((x) => x !== k);
     if (keys.length === S.chartKeys.length) keys = [...keys, k].slice(-2);
     if (!keys.length) keys = [k];
     S.chartKeys = keys; localStorage.setItem('chartKeys', JSON.stringify(keys));
     $$('.metric', el).forEach((x) => x.classList.toggle('sel', keys.includes(x.dataset.k)));
-    drawChart($('#chart'), sum.series, keys);
+    drawChart($('#chart'), sum.series, keys, prevSeries);
   }));
   $$('.metric', el).forEach((x) => x.classList.toggle('sel', S.chartKeys.includes(x.dataset.k)));
   $('#edit-layout').onclick = () => openLayoutEditor(id);
@@ -393,44 +398,88 @@ function statusDot(s) {
   const on = s === 'ACTIVE'; return `<span class="dot" title="${esc(s)}" style="display:inline-block;width:7px;height:7px;margin-right:7px;background:${on ? 'var(--good)' : 'var(--ink-3)'}"></span>`;
 }
 
-// Gráfico de líneas (hasta 2 métricas, cada una con su escala).
-const SERIES_COLORS = ['#4f46e5', '#10b981'];
-function drawChart(el, series, keys) {
+// Gráfico de líneas, con el estilo de DEC Performance: línea azul con relleno suave, período anterior punteado,
+// objetivo en amarillo y el mejor día marcado. Hasta 2 métricas, cada una con su escala.
+const SERIES_COLORS = ['#5B8DEF', '#47CD89'];
+const CH = { grid: '#222B3B', axis: '#6B7689', prev: '#7D8899', goal: '#FDB022', bg: '#141B27' };
+function drawChart(el, series, keys, prevSeries) {
   const dates = Object.keys(series).sort();
-  const W = el.clientWidth || 700; const H = el.clientHeight || 260; const pad = { l: 56, r: keys.length > 1 ? 56 : 12, t: 10, b: 26 };
+  const single = keys.length === 1;
+  const k0 = keys[0]; const info0 = mInfo(k0);
+  const prevDates = single && prevSeries ? Object.keys(prevSeries).sort() : [];
+  const prevVals = prevDates.map((d) => prevSeries[d][k0]);
+  // Objetivo: solo para métricas que se pueden mirar día a día (ROAS, porcentajes, costos por unidad).
+  const tRaw = BRAND?.targets?.[k0];
+  const goal = single && tRaw != null && tRaw !== '' && ['ratio', 'pct'].includes(info0.format) ? Number(tRaw) : null;
+  const W = el.clientWidth || 700; const H = el.clientHeight || 300;
+  const pad = { l: 60, r: keys.length > 1 ? 62 : (goal != null ? 78 : 20), t: 26, b: 34 };
   const iw = W - pad.l - pad.r; const ih = H - pad.t - pad.b;
-  const x = (i) => pad.l + (dates.length < 2 ? iw / 2 : (i / (dates.length - 1)) * iw);
-  const scales = keys.map((k) => {
+  const x = (i, n = dates.length) => pad.l + (n < 2 ? iw / 2 : (i / (n - 1)) * iw);
+  const scales = keys.map((k, si) => {
     const vals = dates.map((d) => series[d][k]).filter((v) => v != null);
+    if (si === 0) { vals.push(...prevVals.filter((v) => v != null)); if (goal != null) vals.push(goal); }
     let min = Math.min(0, ...vals); let max = Math.max(0, ...vals); if (max === min) max = min + 1;
+    max += (max - min) * 0.12; // aire arriba para la etiqueta del mejor día
     return { k, min, max, y: (v) => pad.t + ih - ((v - min) / (max - min)) * ih, fmt: mInfo(k).format };
   });
   const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
     const y = pad.t + ih - f * ih; const s0 = scales[0]; const s1 = scales[1];
-    return `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="#eef0f3"/>
-      <text x="${pad.l - 8}" y="${y + 4}" font-size="11" text-anchor="end" fill="#9ca3af">${esc(compact(s0.min + f * (s0.max - s0.min), s0.fmt))}</text>
-      ${s1 ? `<text x="${W - pad.r + 8}" y="${y + 4}" font-size="11" fill="#9ca3af">${esc(compact(s1.min + f * (s1.max - s1.min), s1.fmt))}</text>` : ''}`;
+    return `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}" stroke="${CH.grid}"/>
+      <text x="${pad.l - 10}" y="${y + 4}" font-size="11.5" text-anchor="end" fill="${CH.axis}">${esc(compact(s0.min + f * (s0.max - s0.min), s0.fmt))}</text>
+      ${s1 ? `<text x="${W - pad.r + 10}" y="${y + 4}" font-size="11.5" fill="${CH.axis}">${esc(compact(s1.min + f * (s1.max - s1.min), s1.fmt))}</text>` : ''}`;
   }).join('');
-  const step = Math.max(1, Math.ceil(dates.length / 8));
-  const xl = dates.map((d, i) => ((i % step === 0 && dates.length - 1 - i >= step * 0.6) || i === dates.length - 1) ? `<text x="${x(i)}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#9ca3af">${d.slice(8, 10)}/${d.slice(5, 7)}</text>` : '').join('');
+  const step = Math.max(1, Math.ceil(dates.length / 7));
+  const xl = dates.map((d, i) => ((i % step === 0 && dates.length - 1 - i >= step * 0.6) || i === dates.length - 1) ? `<text x="${x(i)}" y="${H - 8}" font-size="11.5" text-anchor="middle" fill="${CH.axis}">${d.slice(8, 10)}/${d.slice(5, 7)}</text>` : '').join('');
+  const gid = 'g' + Math.random().toString(36).slice(2, 8);
+  const defs = `<defs>${SERIES_COLORS.map((c, i) => `<linearGradient id="${gid}${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".32"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>`;
+  const pathOf = (pts) => { let p = ''; let pen = false; for (const pt of pts) { if (!pt) { pen = false; continue; } p += `${pen ? 'L' : 'M'}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`; pen = true; } return p; };
+  // Período anterior (punteado gris), alineado día por día con el actual.
+  let prev = '';
+  if (prevDates.length > 1) {
+    const s = scales[0];
+    const pts = prevVals.map((v, i) => v == null ? null : [x(i, prevDates.length), s.y(v)]);
+    prev = `<path d="${pathOf(pts)}" fill="none" stroke="${CH.prev}" stroke-width="1.6" stroke-dasharray="5 5" stroke-linejoin="round" opacity=".75"/>`;
+  }
   const paths = scales.map((s, si) => {
     const pts = dates.map((d, i) => series[d][s.k] == null ? null : [x(i), s.y(series[d][s.k])]);
-    let dPath = ''; let pen = false;
-    for (const pt of pts) { if (!pt) { pen = false; continue; } dPath += `${pen ? 'L' : 'M'}${pt[0].toFixed(1)},${pt[1].toFixed(1)}`; pen = true; }
-    const area = si === 0 && pts.every(Boolean) && pts.length > 1 ? `<path d="${dPath}L${x(dates.length - 1)},${s.y(Math.max(s.min, 0))}L${x(0)},${s.y(Math.max(s.min, 0))}Z" fill="${SERIES_COLORS[si]}" opacity=".07"/>` : '';
-    return `${area}<path d="${dPath}" fill="none" stroke="${SERIES_COLORS[si]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const dPath = pathOf(pts); const base = s.y(Math.max(s.min, 0));
+    const area = si === 0 && pts.every(Boolean) && pts.length > 1 ? `<path d="${dPath}L${x(dates.length - 1)},${base}L${x(0)},${base}Z" fill="url(#${gid}${si})"/>` : '';
+    const ends = pts.length ? [pts[0], pts[pts.length - 1]].filter(Boolean).map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${SERIES_COLORS[si]}"/>`).join('') : '';
+    return `${area}<path d="${dPath}" fill="none" stroke="${SERIES_COLORS[si]}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${ends}`;
   }).join('');
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${grid}${xl}${paths}<line id="hover-line" y1="${pad.t}" y2="${pad.t + ih}" stroke="#cbd5e1" style="display:none"/></svg><div class="tip"></div>`;
-  $('#legend').innerHTML = scales.map((s, i) => `<span><i style="background:${SERIES_COLORS[i]}"></i>${esc(mInfo(s.k).name)}${i === 1 ? ' (eje derecho)' : ''}</span>`).join('');
-  const svg = $('svg', el); const tip = $('.tip', el); const hl = $('#hover-line', el);
+  // Mejor día de la métrica principal: círculo y valor arriba.
+  let peak = '';
+  const v0 = dates.map((d) => series[d][k0]);
+  const best = info0.better === 'down' ? Math.min(...v0.filter((v) => v != null && v > 0)) : Math.max(...v0.filter((v) => v != null));
+  const bi = v0.findIndex((v) => v === best);
+  if (bi >= 0 && Number.isFinite(best) && dates.length > 1) {
+    const px = x(bi); const py = scales[0].y(best);
+    peak = `<circle cx="${px}" cy="${py}" r="5.5" fill="${CH.bg}" stroke="${SERIES_COLORS[0]}" stroke-width="2.4"/>
+      <text x="${px}" y="${py - 12}" font-size="12.5" font-weight="700" text-anchor="middle" fill="#fff">${esc(compact(best, info0.format))}</text>`;
+  }
+  let goalLine = '';
+  if (goal != null) {
+    const gy = scales[0].y(goal);
+    goalLine = `<line x1="${pad.l}" x2="${W - pad.r}" y1="${gy}" y2="${gy}" stroke="${CH.goal}" stroke-width="1.6" stroke-dasharray="3 4"/>
+      <text x="${W - pad.r + 8}" y="${gy - 2}" font-size="12" font-weight="700" fill="#fff">Objetivo</text>
+      <text x="${W - pad.r + 8}" y="${gy + 13}" font-size="11.5" fill="${CH.axis}">${esc(compact(goal, info0.format))}</text>`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${defs}${grid}${xl}${goalLine}${prev}${paths}${peak}<line id="hover-line" y1="${pad.t}" y2="${pad.t + ih}" stroke="#3A475E" stroke-dasharray="3 3" style="display:none"/><circle id="hover-dot" r="5" fill="${SERIES_COLORS[0]}" stroke="#fff" stroke-width="2" style="display:none"/></svg><div class="tip"></div>`;
+  $('#legend').innerHTML = scales.map((s, i) => `<span><i style="border-color:${SERIES_COLORS[i]}"></i>${esc(mInfo(s.k).name)}${i === 1 ? ' (eje derecho)' : ''}</span>`).join('')
+    + (prev ? `<span><i class="dash" style="border-color:${CH.prev}"></i>Período anterior</span>` : '')
+    + (goal != null ? `<span><i class="dot" style="border-color:${CH.goal}"></i>Objetivo ${esc(compact(goal, info0.format))}</span>` : '');
+  const svg = $('svg', el); const tip = $('.tip', el); const hl = $('#hover-line', el); const hd = $('#hover-dot', el);
   svg.addEventListener('mousemove', (e) => {
     const r = svg.getBoundingClientRect(); const mx = (e.clientX - r.left) * (W / r.width);
     const i = Math.max(0, Math.min(dates.length - 1, Math.round(((mx - pad.l) / iw) * (dates.length - 1))));
     const d = dates[i]; hl.setAttribute('x1', x(i)); hl.setAttribute('x2', x(i)); hl.style.display = '';
-    tip.innerHTML = `<b>${fmtDate(d)}</b><br>` + scales.map((s, si) => `<span style="color:${si ? '#6ee7b7' : '#c7d2fe'}">●</span> ${esc(mInfo(s.k).name)}: ${fmt(series[d][s.k], s.fmt)}`).join('<br>');
-    tip.style.display = 'block'; tip.style.left = (x(i) / W) * r.width + 'px'; tip.style.top = '30px';
+    const v = series[d][k0]; if (v != null) { hd.setAttribute('cx', x(i)); hd.setAttribute('cy', scales[0].y(v)); hd.style.display = ''; } else hd.style.display = 'none';
+    const pv = prevDates.length ? prevSeries[prevDates[Math.min(i, prevDates.length - 1)]]?.[k0] : null;
+    tip.innerHTML = `<b>${fmtDate(d)}</b><br>` + scales.map((s, si) => `<span style="color:${SERIES_COLORS[si]}">●</span> ${esc(mInfo(s.k).name)}: <b>${fmt(series[d][s.k], s.fmt)}</b>`).join('<br>')
+      + (prev && pv != null ? `<br><span style="color:${CH.prev}">●</span> Período anterior: ${fmt(pv, info0.format)}` : '');
+    tip.style.display = 'block'; tip.style.left = (x(i) / W) * r.width + 'px'; tip.style.top = '34px';
   });
-  svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; hl.style.display = 'none'; });
+  svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; hl.style.display = 'none'; hd.style.display = 'none'; });
 }
 
 // Editor del tablero: qué métricas, en qué orden y con qué objetivo.

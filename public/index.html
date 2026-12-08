@@ -3,21 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DEC Tracker</title>
+  <meta name="theme-color" content="#080C14">
+  <title>DEC Performance · Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111827'/><path d='M8 22l5-6 4 3 7-9' stroke='%2334d399' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236C9BF5'/><stop offset='1' stop-color='%233F6FD8'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><path d='M9 7h6.5a9 9 0 0 1 0 18H9z' fill='none' stroke='white' stroke-width='3.2' stroke-linejoin='round'/><path d='M13 19.5l3-3 2.2 2 3.8-4.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.85'/></svg>">
 </head>
 <body>
   <aside class="side">
-    <a class="logo" href="#/"><span class="logo-mark"></span><span>DEC Tracker</span></a>
+    <a class="logo" href="#/" aria-label="DEC Performance Tracker, inicio">
+      <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4.5h5a7.5 7.5 0 0 1 0 15H6z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M9.2 14.6l2.4-2.4 1.8 1.6 3-3.6" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg></span>
+      <span class="logo-t"><b>DEC Performance</b><small>Tracker</small></span>
+    </a>
     <nav class="side-nav">
-      <a href="#/" data-nav="home">Marcas</a>
-      <a href="#/ajustes" data-nav="ajustes" class="edit-only">Ajustes de agencia</a>
-      <a href="#/usuarios" data-nav="usuarios" class="admin-only">Usuarios</a>
+      <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Marcas</a>
+      <a href="#/ajustes" data-nav="ajustes" class="edit-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes de agencia</a>
+      <a href="#/usuarios" data-nav="usuarios" class="admin-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.4 3 5.2"/></svg>Usuarios</a>
     </nav>
     <div class="side-label">Marcas</div>
     <div id="side-brands" class="side-brands"></div>
-    <button class="btn ghost side-add edit-only" id="side-add">+ Agregar marca</button>
+    <button class="btn ghost side-add edit-only" id="side-add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Agregar marca</button>
     <div class="side-user" id="side-user"></div>
   </aside>
   <main id="app"></main>
