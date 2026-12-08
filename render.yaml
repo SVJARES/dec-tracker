@@ -1,0 +1,16 @@
+# Render (plan gratis). Al crear el servicio desde este archivo, Render pide los valores marcados con sync: false.
+services:
+  - type: web
+    name: dec-tracker
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ADMIN_EMAIL        # email del primer administrador
+        sync: false
+      - key: ADMIN_PASSWORD     # su clave inicial (mínimo 8 caracteres; después se cambia en la app)
+        sync: false
+      - key: BACKUP_REPO        # usuario/repositorio de GitHub donde se guardan las copias (privado)
+        sync: false
+      - key: BACKUP_TOKEN       # token de GitHub con permiso de escritura en ese repositorio
+        sync: false

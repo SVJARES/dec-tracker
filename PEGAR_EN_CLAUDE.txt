@@ -1,0 +1,11 @@
+Te paso DEC Tracker: un panel web propio de mi agencia para seguir Meta Ads y Mercado Libre de cada marca que nos contrata. Ya está programado y probado. El código está en esta carpeta.
+
+Primero leé completo el archivo PARA_CLAUDE.md, y después GUIA_CONEXIONES.md. Ahí está todo: qué es, cómo está hecho, cómo probarlo y cómo publicarlo.
+
+Lo que quiero:
+1. Que la pruebes en esta computadora y verifiques que todo funciona.
+2. Que la publiques en internet (Railway, como dice PARA_CLAUDE.md), para que mi equipo y mis clientes entren desde cualquier computadora o celular con usuario y clave. Lo que sea crear cuentas, pagar o escribir claves lo hago yo: guiame paso a paso.
+3. Que me acompañes a conectar Meta Ads y Mercado Libre de la agencia, y después la primera marca real.
+4. Que la dejes lista para que yo la pueda personalizar: nombre, logo, colores, métricas y lo que vaya pidiendo.
+
+Hablame en español, simple, sin términos técnicos. Avisame cuando cada parte esté probada y funcionando.
