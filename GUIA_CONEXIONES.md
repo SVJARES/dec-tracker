@@ -37,7 +37,8 @@ La agencia **no conecta ninguna cuenta propia**. Cada marca conecta **su** Meta 
 1. https://developers.facebook.com/apps → **Crear app** → caso de uso **Otro** → tipo **Empresa (Business)**.
 2. Agregá el producto **Inicio de sesión con Facebook para empresas** → **Configuraciones** → **Crear configuración**: tipo de token **Token de acceso de usuario**, permisos **ads_read** y **business_management**. Copiá el **ID de configuración**.
 3. En **Inicio de sesión con Facebook para empresas → Configuración**, en **URI de redireccionamiento de OAuth válidos**, pegá la dirección que muestra el Tracker en la marca (termina en `/api/meta/callback`).
-4. **Configuración de la app → Básica:** copiá **Identificador de la app** y **Clave secreta**.
+4. **Configuración de la app → Básica:** en **Dominios de la app** poné el dominio del Tracker (por ejemplo `dec-tracker.onrender.com`, sin https). Abajo, **Agregar plataforma → Sitio web** con la dirección del Tracker. Guardá. Copiá **Identificador de la app** y **Clave secreta**.
+   Si no, Meta muestra "El dominio de esta URL no está incluido en los dominios de la app".
 5. En el Tracker: la marca → Conexiones → **Datos de la app de Meta del cliente** → pegá los tres datos → **Guardar**.
 
 **Paso 2, conectar:** tocá **Conectar con Facebook** → entrá con el Facebook del cliente → **Continuar**. Vuelve sola. Si ve una sola cuenta publicitaria la conecta; si ve varias, elegís cuál.

@@ -713,7 +713,9 @@ async function tabConnections(el, id) {
           <div class="grid2"><div class="field"><label>App ID</label><input type="text" id="mapp-id" value="${esc(BRAND.meta_app_id || '')}" ${dis}></div>
           <div class="field"><label>Clave secreta ${BRAND.meta_app_secret_set ? '<span class="badge good">cargada</span>' : ''}</label><input type="password" id="mapp-sec" autocomplete="off" placeholder="${BRAND.meta_app_secret_set ? 'Dejá vacío para no cambiarla' : ''}" ${dis}></div></div>
           <div class="field"><label>ID de configuración (solo si la app usa "Facebook Login para empresas")</label><input type="text" id="mapp-cfg" value="${esc(BRAND.meta_config_id || '')}" ${dis}></div>
-          <span class="hint">En la app de Meta, en el inicio de sesión con Facebook, agregá esta dirección como URI de redirección válida:</span>${copiar(settings.meta_redirect_uri)}
+          <span class="hint">En la app de Meta → Configuración de la app → Básica → <b>Dominios de la app</b>, poné:</span>${copiar(new URL(settings.meta_redirect_uri).hostname)}
+          <span class="hint">Y en <b>Agregar plataforma → Sitio web → URL del sitio</b>:</span>${copiar(new URL(settings.meta_redirect_uri).origin + '/')}
+          <span class="hint">En Inicio de sesión con Facebook para empresas → Configuración → <b>URI de redireccionamiento de OAuth válidos</b>:</span>${copiar(settings.meta_redirect_uri)}
           <button class="btn primary" id="mapp-save" ${dis}>Guardar</button>
         </details>
         <details style="margin-top:10px"><summary>Otra forma: pegar un token de Meta</summary>
