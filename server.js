@@ -23,10 +23,10 @@ A.bootstrapAdmin();
 
 // ---------- permisos ----------
 // Sin sesión: login, estado y la vuelta de Mercado Libre (protegida por el "state" firmado).
-const PUBLIC_ROUTES = new Set(['GET /api/auth/me', 'POST /api/auth/login', 'POST /api/auth/setup', 'GET /api/ml/callback']);
+const PUBLIC_ROUTES = new Set(['GET /api/auth/me', 'POST /api/auth/login', 'POST /api/auth/setup', 'GET /api/ml/callback', 'GET /api/meta/callback']);
 // Por defecto: leer = cualquier usuario con acceso a la marca; escribir = admin o equipo.
 const PERMS = {
-  'GET /api/settings': 'edit', 'PUT /api/settings': 'admin', 'GET /api/meta/adaccounts': 'edit', 'GET /api/brands/:id/ml/auth-url': 'edit',
+  'GET /api/settings': 'edit', 'PUT /api/settings': 'admin', 'GET /api/meta/adaccounts': 'edit', 'GET /api/brands/:id/ml/auth-url': 'edit', 'GET /api/brands/:id/meta/auth-url': 'edit',
   'GET /api/brands/:id/sync-log': 'edit', 'GET /api/brands/:id/fixed-costs': 'edit', 'POST /api/demo': 'admin', 'DELETE /api/brands/:id': 'admin',
   'GET /api/users': 'admin', 'POST /api/users': 'admin', 'PUT /api/users/:uid': 'admin', 'DELETE /api/users/:uid': 'admin',
   'POST /api/auth/logout': 'any', 'POST /api/auth/password': 'any',
@@ -65,9 +65,10 @@ function brandOr404(id) {
 }
 function parseJSON(s, def) { try { const v = s ? JSON.parse(s) : null; return v ?? def; } catch { return def; } }
 function brandOut(b) {
-  const { meta_token: mt, ...rest } = b; // el token nunca sale del servidor
+  // Tokens y claves secretas nunca salen del servidor: solo se avisa si están cargados.
+  const { meta_token: mt, meta_app_secret: mas, ml_client_secret: mls, ...rest } = b;
   return {
-    ...rest, meta_token_set: !!mt, meta_token_hint: mt ? `…${mt.slice(-6)}` : '', layout: parseJSON(b.layout, M.DEFAULT_LAYOUT), ads_columns: parseJSON(b.ads_columns, M.DEFAULT_ADS_COLUMNS), targets: parseJSON(b.targets, {}),
+    ...rest, meta_token_set: !!mt, meta_token_hint: mt ? `…${mt.slice(-6)}` : '', meta_app_secret_set: !!mas, ml_secret_set: !!mls, layout: parseJSON(b.layout, M.DEFAULT_LAYOUT), ads_columns: parseJSON(b.ads_columns, M.DEFAULT_ADS_COLUMNS), targets: parseJSON(b.targets, {}),
     meta_accounts: db.prepare('SELECT id, account_id, name, currency, last_sync FROM meta_accounts WHERE brand_id = ?').all(b.id),
     ml_accounts: db.prepare('SELECT id, user_id, nickname, site_id, last_sync, expires_at FROM ml_accounts WHERE brand_id = ?').all(b.id),
     syncing: sync.isRunning(b.id),
@@ -94,13 +95,17 @@ route('PUT', '/api/brands/:id', async (req, q, p) => {
   for (const f of BRAND_FIELDS) if (f in b) db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(b[f], Number(p.id));
   for (const f of ['layout', 'ads_columns', 'targets']) if (f in b) db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(JSON.stringify(b[f]), Number(p.id));
   // Token de Meta propio de la marca (del Business Manager del cliente). Vacío = no cambiar; meta_token_clear = quitarlo.
-  if (b.meta_token_clear === true) db.prepare("UPDATE brands SET meta_token = '' WHERE id = ?").run(Number(p.id));
+  if (b.meta_token_clear === true) db.prepare("UPDATE brands SET meta_token = '', meta_token_expires = 0, meta_token_user = '' WHERE id = ?").run(Number(p.id));
   else if (typeof b.meta_token === 'string' && b.meta_token.trim()) {
     const t = b.meta_token.trim();
-    if (t.length > 1000 || /s/.test(t)) throw Object.assign(new Error('Ese token no parece válido: copialo de nuevo desde Meta'), { status: 400 });
+    if (t.length > 1000 || /\s/.test(t)) throw Object.assign(new Error('Ese token no parece válido: copialo de nuevo desde Meta'), { status: 400 });
     try { await meta.checkToken(t); } catch (e) { throw Object.assign(new Error(`Meta rechazó ese token, no se guardó (${e.message.replace(/^Meta: /, '')}). Copialo de nuevo completo.`), { status: 400 }); }
-    db.prepare('UPDATE brands SET meta_token = ? WHERE id = ?').run(t, Number(p.id));
+    db.prepare("UPDATE brands SET meta_token = ?, meta_token_expires = 0, meta_token_user = '' WHERE id = ?").run(t, Number(p.id));
+    await meta.autoAddAccounts(Number(p.id));
   }
+  // Datos de las apps de Meta y Mercado Libre propias de la marca. Las claves secretas vacías no se cambian.
+  for (const f of ['meta_app_id', 'meta_config_id', 'ml_client_id']) if (typeof b[f] === 'string') db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(b[f].trim(), Number(p.id));
+  for (const f of ['meta_app_secret', 'ml_client_secret']) if (typeof b[f] === 'string' && b[f].trim()) db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(b[f].trim(), Number(p.id));
   return brandOut(brandOr404(p.id));
 });
 route('DELETE', '/api/brands/:id', (req, q, p) => {
@@ -265,12 +270,13 @@ route('GET', '/api/settings', () => {
   return {
     meta_token_set: !!t, meta_token_hint: t ? `…${t.slice(-6)}` : '', meta_api_version: getSetting('meta_api_version', 'v24.0'),
     ml_client_id: getSetting('ml_client_id'), ml_secret_set: !!getSetting('ml_client_secret'),
-    ml_redirect_uri: getSetting('ml_redirect_uri') || `${PUBLIC_URL || `https://localhost:${PORT}`}/api/ml/callback`, agency_name: getSetting('agency_name', 'DEC Performance'),
+    ml_redirect_uri: ml.redirectUri(), meta_redirect_uri: meta.redirectUri(), site_url: PUBLIC_URL || `http://localhost:${PORT}`,
+    meta_app_id: getSetting('meta_app_id'), meta_app_secret_set: !!getSetting('meta_app_secret'), meta_config_id: getSetting('meta_config_id'), agency_name: getSetting('agency_name', 'DEC Performance'),
   };
 });
 route('PUT', '/api/settings', async (req) => {
   const b = await readBody(req);
-  for (const k of ['meta_token', 'meta_api_version', 'ml_client_id', 'ml_client_secret', 'ml_redirect_uri', 'agency_name'])
+  for (const k of ['meta_token', 'meta_api_version', 'meta_app_id', 'meta_app_secret', 'meta_config_id', 'ml_client_id', 'ml_client_secret', 'ml_redirect_uri', 'agency_name'])
     if (b[k] != null && String(b[k]).trim() !== '') setSetting(k, String(b[k]).trim());
   return { ok: true };
 });
@@ -348,13 +354,32 @@ route('DELETE', '/api/brands/:id/meta-accounts/:acc', (req, q, p) => {
   db.prepare('DELETE FROM meta_accounts WHERE brand_id = ? AND id = ?').run(Number(p.id), Number(p.acc));
   return { ok: true };
 });
+// Vuelta de Meta o Mercado Libre: si quien conectó es del equipo, vuelve a la marca; si es el cliente (sin sesión), ve un "listo".
+function connectedPage(req, res, where, msg) {
+  if (A.userFromToken(A.parseCookies(req).sid)) { res.writeHead(302, { location: where }); res.end(); return; }
+  send(res, 200, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectado</title>
+    <div style="font-family:system-ui,sans-serif;max-width:440px;margin:18vh auto;text-align:center;padding:0 20px"><div style="font-size:44px">✅</div>
+    <h1 style="font-size:22px">${msg}</h1><p style="color:#555">Ya está. Podés cerrar esta pestaña.</p></div>`, 'text/html; charset=utf-8');
+}
+route('GET', '/api/brands/:id/meta/auth-url', (req, q, p) => { brandOr404(p.id); return { url: meta.authUrl(Number(p.id)) }; });
+route('GET', '/api/meta/callback', async (req, q, p, res) => {
+  try {
+    if (q.get('error')) throw new Error(q.get('error_description') || q.get('error_reason') || q.get('error'));
+    const r = await meta.exchangeCode(q.get('code'), q.get('state'));
+    if (r.added) sync.syncBrand(r.brandId).catch(() => {});
+    connectedPage(req, res, `/#/marca/${r.brandId}/conexiones?meta=${r.added ? 'ok' : r.accounts ? 'elegir' : 'sin-cuentas'}`, 'Meta Ads quedó conectado');
+  } catch (e) {
+    send(res, 400, `<meta charset="utf-8"><p style="font-family:sans-serif">No se pudo conectar Meta: ${String(e.message).replace(/</g, '&lt;')}</p><p><a href="/">Volver</a></p>`, 'text/html; charset=utf-8');
+  }
+  return undefined;
+});
 route('GET', '/api/brands/:id/ml/auth-url', (req, q, p) => { brandOr404(p.id); return { url: ml.authUrl(Number(p.id)) }; });
 route('GET', '/api/ml/callback', async (req, q, p, res) => {
   try {
     if (q.get('error')) throw new Error(q.get('error_description') || q.get('error'));
     const r = await ml.exchangeCode(q.get('code'), q.get('state'));
     sync.syncBrand(r.brandId).catch(() => {});
-    res.writeHead(302, { location: `/#/marca/${r.brandId}/conexiones?ml=ok` }); res.end();
+    connectedPage(req, res, `/#/marca/${r.brandId}/conexiones?ml=ok`, 'Mercado Libre quedó conectado');
   } catch (e) {
     send(res, 400, `<meta charset="utf-8"><p style="font-family:sans-serif">No se pudo conectar Mercado Libre: ${String(e.message).replace(/</g, '&lt;')}</p><p><a href="/">Volver</a></p>`, 'text/html; charset=utf-8');
   }
@@ -408,7 +433,7 @@ const server = http.createServer(async (req, res) => {
           if (params.id && r.sig.includes('/api/brands/:id') && !A.canSeeBrand(req.user, params.id)) throw deny('Marca inexistente', 404);
         }
         const out = await r.handler(req, url.searchParams, params, res);
-        if (req.method !== 'GET' || r.sig === 'GET /api/ml/callback') backup.markDirty(); // hubo cambios: se guarda una copia
+        if (req.method !== 'GET' || r.sig === 'GET /api/ml/callback' || r.sig === 'GET /api/meta/callback') backup.markDirty(); // hubo cambios: se guarda una copia
         if (out !== undefined) send(res, 200, out);
       } catch (e) {
         if (!e.status) console.error(e);

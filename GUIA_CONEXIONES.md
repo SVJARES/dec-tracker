@@ -27,55 +27,50 @@ Se crean en **Usuarios** (menú de la izquierda, solo administradores).
 
 Doble clic en `INICIAR.bat` → http://localhost:4321. La primera vez pide crear el administrador.
 
-## 1. Meta Ads (una sola vez para toda la agencia)
+## Conectar una marca (lo de todos los días)
 
-Necesitás una app de Meta y un "usuario del sistema" del Business Manager de la agencia.
+Cada marca se conecta sola, desde **la marca → Conexiones**. No hace falta conectar nada de la agencia.
 
-1. Entrá a https://developers.facebook.com/apps y tocá **Crear app** → tipo **Empresa (Business)** → asociala al Business Manager de la agencia.
-   Dentro de la app, agregá el producto **API de marketing**.
-2. Andá a **Configuración del negocio** (business.facebook.com/settings) → **Usuarios → Usuarios del sistema** → **Agregar**.
-   Ponele un nombre (por ejemplo "DEC Tracker") y el rol **Administrador**.
-3. Con ese usuario elegido, tocá **Asignar activos** → **Cuentas publicitarias** → marcá todas las cuentas de los clientes con el permiso **Ver rendimiento**.
-   Las cuentas de los clientes tienen que estar compartidas con el Business Manager de la agencia (si ya se las manejan, ya lo están).
-4. Tocá **Generar token** → elegí la app del paso 1 → vencimiento **Nunca** → permisos **ads_read** y **business_management** → generar.
-5. Copiá el token y pegalo en la app, en **Ajustes de agencia → Meta Ads → Token de acceso**. Tocá **Probar conexión**: tiene que decir cuántas cuentas ve.
+- **Meta Ads:** tocá **Conectar con Facebook** → entrá con el Facebook que administra la cuenta publicitaria de la marca → **Continuar**.
+  Vuelve sola. Si ese Facebook ve una sola cuenta publicitaria, la conecta; si ve varias, elegís cuál.
+- **Mercado Libre:** tocá **Conectar Mercado Libre** → entrá con la cuenta de Mercado Libre de la marca → **Permitir**. Vuelve sola.
+- Si no tenés el acceso del cliente, tocá **Copiar enlace para el cliente** y mandáselo. Cuando toque "Continuar" o "Permitir", ve una pantalla de "Listo" y la marca queda conectada.
 
-Cuando entre un cliente nuevo, solo hay que repetir el paso 3 con su cuenta publicitaria.
+La conexión de Mercado Libre se renueva sola. La de Meta dura unos 60 días: la app avisa con la fecha ("renovar antes del…") y se renueva tocando **Volver a conectar con Facebook**.
 
-### Opción B: cada cliente con su propio Business Manager (token por marca)
+Los botones aparecen cuando hay una "app" de Meta y una de Mercado Libre cargadas, **en la marca** (Conexiones → Datos de la app) **o una sola vez para todas en Ajustes de agencia**. Abajo está cómo crearlas.
 
-Si el cliente tiene su propio Business Manager y ustedes entran con su Facebook, se hace lo mismo **adentro del Business del cliente**:
+## 1. App de Meta (una vez)
 
-1. Con el Facebook del cliente: https://developers.facebook.com/apps → **Crear app** → tipo **Empresa (Business)** → asociala al **Business Manager del cliente** → agregá **API de marketing**.
-2. business.facebook.com/settings (del cliente) → **Usuarios del sistema** → **Agregar** → "DEC Tracker", rol **Administrador**.
-3. **Asignar activos** → **Cuentas publicitarias** → la del cliente → **Ver rendimiento**.
-4. **Generar token** → la app del paso 1 → vencimiento **Nunca** → permisos **ads_read** y **business_management** → copiarlo.
-5. En el Tracker: la marca → **Conexiones → Meta Ads → Token de Meta de esta marca** → pegarlo → **Guardar**.
-   La app lo prueba con Meta antes de guardarlo: si Meta lo rechaza, avisa y no lo guarda.
-6. **+ Elegir cuenta publicitaria** → la del cliente → **Conectar**.
+Se crea con el Facebook que va a tocar "Conectar con Facebook". Si es el de la agencia, sirve para todas las marcas y se carga en **Ajustes de agencia**. Si es el del cliente, se carga en la marca.
 
-Si la marca tiene token propio usa ese; si no, usa el de Ajustes de agencia. El token nunca se muestra entero (solo sus últimos 6 caracteres).
+1. https://developers.facebook.com/apps → **Crear app** → caso de uso **Otro** → tipo **Empresa (Business)**.
+2. Agregá el producto **Inicio de sesión con Facebook para empresas** → **Configuraciones** → **Crear configuración**:
+   tipo de token **Token de acceso de usuario**, permisos **ads_read** y **business_management**. Copiá el **ID de configuración**.
+3. En **Inicio de sesión con Facebook para empresas → Configuración**, en **URI de redireccionamiento de OAuth válidos**, pegá la dirección que muestra el Tracker (termina en `/api/meta/callback`).
+4. **Configuración de la app → Básica:** copiá **Identificador de la app** y **Clave secreta**.
+5. En el Tracker pegá App ID, Clave secreta e ID de configuración → **Guardar**. Listo: aparece **Conectar con Facebook**.
 
-## 2. Mercado Libre (una sola vez para toda la agencia)
+Importante: mientras la app no pase la revisión de Meta, el botón funciona **solo con Facebooks que tienen un rol en la app** (administrador, desarrollador o evaluador).
+Si conecta el Facebook de la agencia que creó la app, no hay que hacer nada más. Si conecta el cliente con su Facebook, agregalo como **evaluador** en la app (Roles de la app → Roles) y que acepte la invitación.
 
-1. Entrá a https://developers.mercadolibre.com.ar/devcenter con la cuenta de Mercado Libre de la agencia y tocá **Crear aplicación**.
-2. Completá nombre, nombre corto, descripción y logo.
-3. En **URIs de redirección** poné la dirección pública de la app seguida de `/api/ml/callback`, por ejemplo:
-   `https://dec-tracker.onrender.com/api/ml/callback`
-   (Es la misma que muestra la app en Ajustes de agencia → URL de redirección.)
-4. **PKCE**: dejalo desactivado.
-5. En **Permisos / scopes** marcá: lectura (**read**), acceso sin conexión (**offline_access**) y los temas de **Usuarios**, **Ventas / Órdenes**, **Publicaciones** y **Envíos**.
-   Sin offline_access la conexión se corta a las 6 horas.
-6. Guardá. Copiá el **App ID** y la **Clave secreta**.
-7. En la app: **Ajustes de agencia → Mercado Libre**: pegá App ID, Clave secreta, y en URL de redirección la misma del paso 3. Guardar.
+## 2. App de Mercado Libre (una vez)
+
+Igual que con Meta: con la cuenta de la agencia sirve para todas las marcas (Ajustes de agencia); con la cuenta de la marca, se carga en la marca.
+
+1. https://developers.mercadolibre.com.ar/devcenter → **Crear aplicación**. Completá nombre, descripción y logo.
+2. En **URIs de redirección** pegá la dirección que muestra el Tracker (termina en `/api/ml/callback`). **PKCE** desactivado.
+3. Permisos: **read**, **offline_access** y los temas de Usuarios, Ventas / Órdenes, Publicaciones y Envíos. Sin offline_access la conexión se corta a las 6 horas.
+4. Copiá **App ID** y **Clave secreta**, pegalos en el Tracker → **Guardar**. Listo: aparece **Conectar Mercado Libre**.
+
+## Otra forma para Meta: pegar un token
+
+Si ya tenés un token de un usuario del sistema (no vence), en la marca → Conexiones → **Otra forma: pegar un token de Meta**. Si ve una sola cuenta publicitaria, la conecta sola.
 
 ## 3. Agregar una marca
 
 1. **+ Agregar marca** → nombre, país de Mercado Libre y moneda.
-2. En **Conexiones**:
-   - **Meta Ads**: **Elegir cuenta publicitaria** → buscás la del cliente → Conectar. Trae 90 días de historia.
-   - **Mercado Libre**: **Conectar cuenta de Mercado Libre** → entrás con la cuenta **de la marca** → Permitir → vuelve sola a la app.
-     Si no tenés la clave del cliente, tocá **Copiar enlace** y mandáselo: cuando él toque Permitir, la cuenta queda conectada.
+2. En **Conexiones**: **Conectar con Facebook** y **Conectar Mercado Libre** (ver arriba). Trae 90 días de historia.
 3. En **Costos**:
    - % de impuestos, % de cuotas, otros % y costo por orden.
    - **Tipo de cambio de Meta**: si la cuenta publicitaria factura en USD, cuánto vale 1 USD en la moneda de la marca.

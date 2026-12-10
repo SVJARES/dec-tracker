@@ -30,8 +30,8 @@ El usuario quiere que funcione **en internet, desde cualquier computadora**, no 
   - `lib/db.js`: esquema de la base.
   - `lib/auth.js`: usuarios, sesiones por cookie, scrypt y freno a intentos de login.
   - `lib/metrics.js`: variables base, métricas por defecto y parser seguro de fórmulas (sin eval).
-  - `lib/meta.js`: Meta Marketing API, con un token de usuario del sistema del Business Manager de la agencia.
-  - `lib/ml.js`: Mercado Libre, con OAuth por marca, órdenes, `/shipments/{id}/costs` e ítems.
+  - `lib/meta.js`: Meta Marketing API. Cada marca se conecta con "Conectar con Facebook" (OAuth, token de unos 60 días) o pegando un token; si no tiene, usa el de la agencia.
+  - `lib/ml.js`: Mercado Libre, con OAuth por marca (app de la marca o de la agencia), órdenes, `/shipments/{id}/costs` e ítems.
   - `lib/sync.js`: sincronización manual y automática cada hora (3 días; la primera vez, 90).
   - `lib/demo.js`: marca de ejemplo con datos inventados.
   - `public/`: interfaz (HTML, CSS y JS sin frameworks).
