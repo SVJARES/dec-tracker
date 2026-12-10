@@ -30,8 +30,8 @@ El usuario quiere que funcione **en internet, desde cualquier computadora**, no 
   - `lib/db.js`: esquema de la base.
   - `lib/auth.js`: usuarios, sesiones por cookie, scrypt y freno a intentos de login.
   - `lib/metrics.js`: variables base, métricas por defecto y parser seguro de fórmulas (sin eval).
-  - `lib/meta.js`: Meta Marketing API. Cada marca se conecta con "Conectar con Facebook" (OAuth, token de unos 60 días) o pegando un token; si no tiene, usa el de la agencia.
-  - `lib/ml.js`: Mercado Libre, con OAuth por marca (app de la marca o de la agencia), órdenes, `/shipments/{id}/costs` e ítems.
+  - `lib/meta.js`: Meta Marketing API. Cada marca conecta su Meta con "Conectar con Facebook" (OAuth con la app del cliente, token de unos 60 días) o pegando un token del cliente.
+  - `lib/ml.js`: Mercado Libre, con OAuth por marca (app del cliente), órdenes, `/shipments/{id}/costs` e ítems.
   - `lib/sync.js`: sincronización manual y automática cada hora (3 días; la primera vez, 90).
   - `lib/demo.js`: marca de ejemplo con datos inventados.
   - `public/`: interfaz (HTML, CSS y JS sin frameworks).
@@ -78,17 +78,13 @@ Si el usuario prefiere otro servicio con Docker y disco persistente (Render con 
 6. Confirmá que los datos sobreviven a un redeploy. Para eso, creá la marca de ejemplo, volvé a desplegar y fijate que siga ahí. Si se borra, el volumen no está montado en `/data`.
 7. Si el usuario tiene dominio propio, por ejemplo `tracker.decperformance.com`, se agrega en Railway (Settings → Domains) y se cambia `PUBLIC_URL`.
 
-## Paso 3 — Conectar Meta y Mercado Libre (una sola vez para toda la agencia)
+## Paso 3 — Conexiones (cada cliente conecta lo suyo)
 
-Seguí `GUIA_CONEXIONES.md` junto con el usuario, paso a paso.
+La agencia **no conecta ninguna cuenta propia** y no hay ajustes de conexión a nivel agencia. Cada marca carga, en su pestaña Conexiones, los datos de **su** app de Meta y de **su** app de Mercado Libre (creadas con las cuentas del cliente) y toca "Conectar". Seguí `GUIA_CONEXIONES.md`.
 
-- **Meta:** app de tipo Business con el producto Marketing API, y un usuario del sistema en el Business Manager. Hay que asignarle las cuentas publicitarias de los clientes con "Ver rendimiento" y generar un token que no vence con `ads_read` y `business_management`.
-- **Mercado Libre:** app en el devcenter de Mercado Libre. La URI de redirección es exactamente `PUBLIC_URL + /api/ml/callback`, con PKCE apagado y los scopes read y offline_access.
-- **Los tokens y las claves los pega el usuario en la app** (Ajustes de agencia), nunca en el chat.
-- Para cada marca: **+ Agregar marca → Conexiones**, elegir la cuenta publicitaria y conectar Mercado Libre. Después cargar **Costos** y el costo de cada producto en **Productos**.
-- Si una API cambió (versiones de Meta Graph, endpoints de Mercado Libre), revisá la documentación oficial actual y ajustá `lib/meta.js` o `lib/ml.js`.
-  - Meta usa `meta_api_version`, que se cambia en Ajustes y por defecto es `v24.0`. Si Meta la dio de baja, subila.
-  - Mercado Libre: `/orders/search`, `/shipments/{id}/costs`, `/users/{id}/items/search` y `/items?ids=`.
+- Las URIs de redirección son `PUBLIC_URL + /api/meta/callback` y `PUBLIC_URL + /api/ml/callback` (en Render, si no hay PUBLIC_URL, se usa la dirección del servicio).
+- Las claves las pega el usuario en la app, nunca en el chat.
+- Si una API cambió, revisá la documentación oficial y ajustá `lib/meta.js` o `lib/ml.js`. Meta usa `meta_api_version` (Ajustes, por defecto `v24.0`).
 
 ## Personalización (lo que el usuario puede pedir)
 

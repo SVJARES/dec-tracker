@@ -17,7 +17,6 @@ const HOST = process.env.HOST || '127.0.0.1';
 // En Render, si no se cargó PUBLIC_URL, se usa la dirección que Render le da al servicio.
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 if (!getSetting('state_secret')) setSetting('state_secret', crypto.randomBytes(24).toString('hex'));
-if (PUBLIC_URL && !getSetting('ml_redirect_uri')) setSetting('ml_redirect_uri', `${PUBLIC_URL}/api/ml/callback`);
 M.seedMetrics();
 A.bootstrapAdmin();
 
@@ -266,17 +265,14 @@ route('POST', '/api/metrics/:key/reset', (req, q, p) => {
 
 // ---------- ajustes de agencia ----------
 route('GET', '/api/settings', () => {
-  const t = getSetting('meta_token');
   return {
-    meta_token_set: !!t, meta_token_hint: t ? `…${t.slice(-6)}` : '', meta_api_version: getSetting('meta_api_version', 'v24.0'),
-    ml_client_id: getSetting('ml_client_id'), ml_secret_set: !!getSetting('ml_client_secret'),
-    ml_redirect_uri: ml.redirectUri(), meta_redirect_uri: meta.redirectUri(), site_url: PUBLIC_URL || `http://localhost:${PORT}`,
-    meta_app_id: getSetting('meta_app_id'), meta_app_secret_set: !!getSetting('meta_app_secret'), meta_config_id: getSetting('meta_config_id'), agency_name: getSetting('agency_name', 'DEC Performance'),
+    meta_api_version: getSetting('meta_api_version', 'v24.0'),
+    ml_redirect_uri: ml.redirectUri(), meta_redirect_uri: meta.redirectUri(), site_url: PUBLIC_URL || `http://localhost:${PORT}`, agency_name: getSetting('agency_name', 'DEC Performance'),
   };
 });
 route('PUT', '/api/settings', async (req) => {
   const b = await readBody(req);
-  for (const k of ['meta_token', 'meta_api_version', 'meta_app_id', 'meta_app_secret', 'meta_config_id', 'ml_client_id', 'ml_client_secret', 'ml_redirect_uri', 'agency_name'])
+  for (const k of ['meta_api_version', 'agency_name'])
     if (b[k] != null && String(b[k]).trim() !== '') setSetting(k, String(b[k]).trim());
   return { ok: true };
 });
@@ -339,7 +335,7 @@ route('DELETE', '/api/users/:uid', (req, q, p) => {
 // ---------- conexiones ----------
 route('GET', '/api/meta/adaccounts', async (req, q) => {
   const brand = q.get('brand');
-  if (!brand) return meta.listAdAccounts();
+  if (!brand) throw Object.assign(new Error('Falta la marca'), { status: 400 });
   if (!A.canSeeBrand(req.user, Number(brand))) throw deny();
   return meta.listAdAccounts(brandOr404(brand).id);
 });

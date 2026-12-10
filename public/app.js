@@ -681,13 +681,13 @@ function monthName(ym) { const [y, m] = ym.split('-'); return ['Enero', 'Febrero
 async function tabConnections(el, id) {
   const [settings, log] = await Promise.all([api('GET', '/api/settings'), api('GET', `/api/brands/${id}/sync-log`)]);
   const h = location.hash;
-  const metaApp = !!((BRAND.meta_app_id && BRAND.meta_app_secret_set) || (settings.meta_app_id && settings.meta_app_secret_set));
-  const mlApp = !!((BRAND.ml_client_id && BRAND.ml_secret_set) || (settings.ml_client_id && settings.ml_secret_set));
+  const metaApp = !!(BRAND.meta_app_id && BRAND.meta_app_secret_set);
+  const mlApp = !!(BRAND.ml_client_id && BRAND.ml_secret_set);
   const dis = BRAND.demo ? 'disabled' : '';
   const fecha = (ms) => new Date(ms).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const diasMeta = BRAND.meta_token_expires ? Math.floor((BRAND.meta_token_expires - Date.now()) / 86400000) : null;
   const metaEstado = !BRAND.meta_token_set
-    ? (settings.meta_token_set ? '<span class="badge">usa el token de la agencia</span>' : '<span class="badge warn">sin conectar</span>')
+    ? '<span class="badge warn">sin conectar</span>'
     : diasMeta != null && diasMeta < 0 ? '<span class="badge bad">venció: conectá de nuevo</span>'
     : `<span class="badge good">conectado${BRAND.meta_token_user ? ' como ' + esc(BRAND.meta_token_user) : ''}</span>${diasMeta != null ? ` <span class="badge ${diasMeta < 10 ? 'warn' : ''}">renovar antes del ${fecha(BRAND.meta_token_expires)}</span>` : ''}`;
   const copiar = (txt) => `<div class="row" style="margin:6px 0 10px"><input type="text" readonly value="${esc(txt)}" class="grow" onclick="this.select()"><button class="btn small" data-copy="${esc(txt)}">Copiar</button></div>`;
@@ -706,10 +706,10 @@ async function tabConnections(el, id) {
           <div class="row" style="margin-top:12px"><button class="btn primary" id="meta-connect" ${dis}>${BRAND.meta_token_set ? 'Volver a conectar con Facebook' : 'Conectar con Facebook'}</button>
             <button class="btn" id="meta-copy" ${dis}>Copiar enlace para el cliente</button></div>
           <ol class="steps"><li>Entrá con el Facebook <b>que administra la cuenta publicitaria de la marca</b> y tocá "Continuar".</li><li>Vuelve sola: si ve una sola cuenta publicitaria la conecta; si ve varias, elegís cuál.</li></ol>`
-        : '<div class="notice">Para el botón "Conectar con Facebook" falta cargar la app de Meta (abajo, en "Datos de la app de Meta"). Es una sola vez.</div>'}
-        ${(BRAND.meta_token_set || settings.meta_token_set) ? `<div class="row" style="margin-top:12px"><button class="btn" id="meta-pick" ${dis}>+ Elegir cuenta publicitaria</button></div>` : ''}
-        <details style="margin-top:14px" ${metaApp ? '' : 'open'}><summary><b>Datos de la app de Meta</b> ${BRAND.meta_app_id ? '<span class="badge good">de esta marca</span>' : settings.meta_app_id ? '<span class="badge">usa la de la agencia</span>' : '<span class="badge warn">falta</span>'}</summary>
-          <p class="hint">developers.facebook.com → tu app → Configuración de la app → Básica. Con la app de la agencia cargada en Ajustes, esto se deja vacío.</p>
+        : '<div class="notice">Paso 1: cargá abajo los datos de la app de Meta <b>del cliente</b> (se crea con su cuenta, una sola vez). Después aparece el botón "Conectar con Facebook".</div>'}
+        ${BRAND.meta_token_set ? `<div class="row" style="margin-top:12px"><button class="btn" id="meta-pick" ${dis}>+ Elegir cuenta publicitaria</button></div>` : ''}
+        <details style="margin-top:14px" ${metaApp ? '' : 'open'}><summary><b>Datos de la app de Meta del cliente</b> ${metaApp ? '<span class="badge good">cargados</span>' : '<span class="badge warn">faltan</span>'}</summary>
+          <p class="hint">Con la cuenta de Facebook del cliente: developers.facebook.com → su app → Configuración de la app → Básica.</p>
           <div class="grid2"><div class="field"><label>App ID</label><input type="text" id="mapp-id" value="${esc(BRAND.meta_app_id || '')}" ${dis}></div>
           <div class="field"><label>Clave secreta ${BRAND.meta_app_secret_set ? '<span class="badge good">cargada</span>' : ''}</label><input type="password" id="mapp-sec" autocomplete="off" placeholder="${BRAND.meta_app_secret_set ? 'Dejá vacío para no cambiarla' : ''}" ${dis}></div></div>
           <div class="field"><label>ID de configuración (solo si la app usa "Facebook Login para empresas")</label><input type="text" id="mapp-cfg" value="${esc(BRAND.meta_config_id || '')}" ${dis}></div>
@@ -735,9 +735,9 @@ async function tabConnections(el, id) {
             <p class="hint">Copiá la dirección completa de esa pestaña y pegala acá:</p>
             <div class="row"><input type="text" id="ml-url" placeholder="Empieza con ${esc(settings.ml_redirect_uri.split('/api')[0])}" class="grow" ${dis}><button class="btn" id="ml-paste" ${dis}>Conectar</button></div>
           </details>`
-        : '<div class="notice">Para el botón "Conectar Mercado Libre" falta cargar la app de Mercado Libre (abajo). Es una sola vez.</div>'}
-        <details style="margin-top:14px" ${mlApp ? '' : 'open'}><summary><b>Datos de la app de Mercado Libre</b> ${BRAND.ml_client_id ? '<span class="badge good">de esta marca</span>' : settings.ml_client_id ? '<span class="badge">usa la de la agencia</span>' : '<span class="badge warn">falta</span>'}</summary>
-          <p class="hint">developers.mercadolibre.com.ar/devcenter → tu aplicación. Con la app de la agencia cargada en Ajustes, esto se deja vacío.</p>
+        : '<div class="notice">Paso 1: cargá abajo los datos de la app de Mercado Libre <b>del cliente</b> (se crea con su cuenta, una sola vez). Después aparece el botón "Conectar Mercado Libre".</div>'}
+        <details style="margin-top:14px" ${mlApp ? '' : 'open'}><summary><b>Datos de la app de Mercado Libre del cliente</b> ${mlApp ? '<span class="badge good">cargados</span>' : '<span class="badge warn">faltan</span>'}</summary>
+          <p class="hint">Con la cuenta de Mercado Libre del cliente: developers.mercadolibre.com.ar/devcenter → su aplicación.</p>
           <div class="grid2"><div class="field"><label>App ID</label><input type="text" id="mlapp-id" value="${esc(BRAND.ml_client_id || '')}" ${dis}></div>
           <div class="field"><label>Clave secreta ${BRAND.ml_secret_set ? '<span class="badge good">cargada</span>' : ''}</label><input type="password" id="mlapp-sec" autocomplete="off" placeholder="${BRAND.ml_secret_set ? 'Dejá vacío para no cambiarla' : ''}" ${dis}></div></div>
           <span class="hint">En la app de Mercado Libre, en "URIs de redirección", poné exactamente:</span>${copiar(settings.ml_redirect_uri)}
@@ -825,7 +825,7 @@ async function afterConnect(id) {
   router();
 }
 async function pickMetaAccount(id, el) {
-  const m = modal('<h2>Elegir cuenta publicitaria</h2><p class="sub">Cuentas que ve el token de esta marca (o el de la agencia).</p><div class="loading">Buscando cuentas…</div>', { wide: true });
+  const m = modal('<h2>Elegir cuenta publicitaria</h2><p class="sub">Cuentas publicitarias que ve la conexión de Meta de esta marca.</p><div class="loading">Buscando cuentas…</div>', { wide: true });
   try {
     const list = await api('GET', `/api/meta/adaccounts?brand=${id}`);
     const used = new Set(BRAND.meta_accounts.map((a) => a.account_id));
@@ -908,34 +908,13 @@ function editMetric(f, el, id) {
 async function viewSettings(app) {
   const s = await api('GET', '/api/settings');
   app.innerHTML = `
-    <div class="page-head"><div><h1>Ajustes de agencia</h1><p class="sub">Se cargan una sola vez y sirven para todas las marcas.</p></div></div>
-    <div class="two-eq">
-      <div class="card card-pad"><h2>Meta Ads</h2>
-        <p class="sub" style="margin-top:-6px">Opcional. Si cargás acá la app de Meta de la agencia, todas las marcas tienen el botón "Conectar con Facebook" sin cargar nada más.</p>
-        <div class="grid2"><div class="field"><label>App ID</label><input type="text" id="s-mappid" value="${esc(s.meta_app_id)}"></div>
-        <div class="field"><label>Clave secreta ${s.meta_app_secret_set ? '<span class="badge good">cargada</span>' : ''}</label><input type="password" id="s-mappsec" placeholder="${s.meta_app_secret_set ? 'Dejá vacío para no cambiarla' : ''}"></div></div>
-        <div class="field"><label>ID de configuración (solo con "Facebook Login para empresas")</label><input type="text" id="s-mcfg" value="${esc(s.meta_config_id)}"></div>
-        <div class="field"><label>URI de redirección para la app de Meta</label><input type="text" readonly value="${esc(s.meta_redirect_uri)}" onclick="this.select()"></div>
-        <div class="field"><label>Token de usuario del sistema de la agencia (opcional) ${s.meta_token_set ? `<span class="badge good">cargado ${esc(s.meta_token_hint)}</span>` : '<span class="badge warn">falta</span>'}</label><input type="password" id="s-token" placeholder="${s.meta_token_set ? 'Dejá vacío para no cambiarlo' : 'EAAG…'}"></div>
-        <div class="field"><label>Versión de la API</label><input type="text" id="s-ver" value="${esc(s.meta_api_version)}"></div>
-        <div class="row" style="margin-top:16px"><button class="btn primary" id="s-meta">Guardar</button><button class="btn" id="s-test">Probar conexión</button><span id="s-test-out" class="muted"></span></div>
-      </div>
-      <div class="card card-pad"><h2>Mercado Libre</h2>
-        <p class="sub" style="margin-top:-6px">Opcional. Si cargás acá la app de Mercado Libre de la agencia, todas las marcas tienen el botón "Conectar Mercado Libre" sin cargar nada más.</p>
-        <div class="field"><label>App ID (client_id)</label><input type="text" id="s-mlid" value="${esc(s.ml_client_id)}"></div>
-        <div class="field"><label>Clave secreta (client_secret) ${s.ml_secret_set ? '<span class="badge good">cargada</span>' : '<span class="badge warn">falta</span>'}</label><input type="password" id="s-mlsec" placeholder="${s.ml_secret_set ? 'Dejá vacío para no cambiarla' : ''}"></div>
-        <div class="field"><label>URL de redirección</label><input type="text" id="s-mlred" value="${esc(s.ml_redirect_uri)}"><span class="hint">Tiene que ser exactamente la misma que cargaste en la app de Mercado Libre.</span></div>
-        <div class="row" style="margin-top:16px"><button class="btn primary" id="s-ml">Guardar</button></div>
-      </div>
+    <div class="page-head"><div><h1>Ajustes de agencia</h1><p class="sub">La agencia no conecta ninguna cuenta: cada marca conecta su propio Meta Ads y su propio Mercado Libre desde su pestaña Conexiones.</p></div></div>
+    <div class="card card-pad"><h2>Versión de la API de Meta</h2>
+      <p class="sub" style="margin-top:-6px">Solo se cambia si Meta da de baja la versión actual.</p>
+      <div class="row"><input type="text" id="s-ver" value="${esc(s.meta_api_version)}" style="width:140px"><button class="btn primary" id="s-meta">Guardar</button></div>
     </div>
     <div class="card card-pad"><h2>Marca de ejemplo</h2><p class="sub" style="margin-top:-6px">Crea una marca con datos inventados para mostrar cómo se ve el panel.</p><button class="btn" id="s-demo">Crear marca de ejemplo</button></div>`;
-  $('#s-meta').onclick = async () => { await api('PUT', '/api/settings', { meta_token: $('#s-token').value, meta_api_version: $('#s-ver').value, meta_app_id: $('#s-mappid').value, meta_app_secret: $('#s-mappsec').value, meta_config_id: $('#s-mcfg').value }); toast('Guardado'); viewSettings(app); };
-  $('#s-test').onclick = async () => {
-    $('#s-test-out').textContent = 'Probando…';
-    try { const l = await api('GET', '/api/meta/adaccounts'); $('#s-test-out').textContent = `OK: ve ${l.length} cuentas publicitarias`; }
-    catch (e) { $('#s-test-out').textContent = e.message; }
-  };
-  $('#s-ml').onclick = async () => { await api('PUT', '/api/settings', { ml_client_id: $('#s-mlid').value, ml_client_secret: $('#s-mlsec').value, ml_redirect_uri: $('#s-mlred').value }); toast('Guardado'); viewSettings(app); };
+  $('#s-meta').onclick = async () => { await api('PUT', '/api/settings', { meta_api_version: $('#s-ver').value }); toast('Guardado'); viewSettings(app); };
   $('#s-demo').onclick = async () => { const b = await api('POST', '/api/demo'); await loadBrands(); location.hash = `#/marca/${b.id}/resumen`; };
 }
 
@@ -954,7 +933,7 @@ async function viewUsers(app) {
         <td class="text num muted">${esc(u.last_login || 'nunca')}</td>
         <td><button class="btn small" data-edit="${u.id}">Editar</button></td></tr>`).join('')}</tbody></table></div></div>
     <div class="card card-pad" style="margin-top:16px"><h2>Qué puede hacer cada rol</h2>
-      <ul class="steps"><li><b>Administrador</b>: todo, incluidos los ajustes de agencia (tokens de Meta y Mercado Libre) y los usuarios.</li>
+      <ul class="steps"><li><b>Administrador</b>: todo, incluidas las conexiones de cada marca y los usuarios.</li>
       <li><b>Equipo</b>: ve y edita todas las marcas (conexiones, costos, métricas, tablero). No toca tokens ni usuarios.</li>
       <li><b>Cliente</b>: solo ve las marcas que le asignes, sin poder cambiar nada (Resumen, Anuncios, Órdenes y Productos).</li></ul></div>`;
   $('#u-add').onclick = () => editUser(null, app);

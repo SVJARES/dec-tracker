@@ -17,7 +17,7 @@ Disco (volumen) montado en `/data`. El puerto lo pone Railway solo.
 
 ## Usuarios
 
-- **Administrador**: todo, incluidos tokens de Meta / Mercado Libre y usuarios.
+- **Administrador**: todo, incluidas las conexiones de cada marca y los usuarios.
 - **Equipo**: ve y edita todas las marcas.
 - **Cliente**: solo ve las marcas que se le asignan, sin poder cambiar nada.
 
@@ -27,50 +27,41 @@ Se crean en **Usuarios** (menú de la izquierda, solo administradores).
 
 Doble clic en `INICIAR.bat` → http://localhost:4321. La primera vez pide crear el administrador.
 
-## Conectar una marca (lo de todos los días)
+## Conexiones: cada cliente conecta lo suyo
 
-Cada marca se conecta sola, desde **la marca → Conexiones**. No hace falta conectar nada de la agencia.
+La agencia **no conecta ninguna cuenta propia**. Cada marca conecta **su** Meta Ads y **su** Mercado Libre desde **la marca → Conexiones**. Son dos pasos por plataforma y se hacen una sola vez.
 
-- **Meta Ads:** tocá **Conectar con Facebook** → entrá con el Facebook que administra la cuenta publicitaria de la marca → **Continuar**.
-  Vuelve sola. Si ese Facebook ve una sola cuenta publicitaria, la conecta; si ve varias, elegís cuál.
-- **Mercado Libre:** tocá **Conectar Mercado Libre** → entrá con la cuenta de Mercado Libre de la marca → **Permitir**. Vuelve sola.
-- Si no tenés el acceso del cliente, tocá **Copiar enlace para el cliente** y mandáselo. Cuando toque "Continuar" o "Permitir", ve una pantalla de "Listo" y la marca queda conectada.
+### Meta Ads
 
-La conexión de Mercado Libre se renueva sola. La de Meta dura unos 60 días: la app avisa con la fecha ("renovar antes del…") y se renueva tocando **Volver a conectar con Facebook**.
-
-Los botones aparecen cuando hay una "app" de Meta y una de Mercado Libre cargadas, **en la marca** (Conexiones → Datos de la app) **o una sola vez para todas en Ajustes de agencia**. Abajo está cómo crearlas.
-
-## 1. App de Meta (una vez)
-
-Se crea con el Facebook que va a tocar "Conectar con Facebook". Si es el de la agencia, sirve para todas las marcas y se carga en **Ajustes de agencia**. Si es el del cliente, se carga en la marca.
-
+**Paso 1, la app de Meta del cliente (una vez, con el Facebook del cliente):**
 1. https://developers.facebook.com/apps → **Crear app** → caso de uso **Otro** → tipo **Empresa (Business)**.
-2. Agregá el producto **Inicio de sesión con Facebook para empresas** → **Configuraciones** → **Crear configuración**:
-   tipo de token **Token de acceso de usuario**, permisos **ads_read** y **business_management**. Copiá el **ID de configuración**.
-3. En **Inicio de sesión con Facebook para empresas → Configuración**, en **URI de redireccionamiento de OAuth válidos**, pegá la dirección que muestra el Tracker (termina en `/api/meta/callback`).
+2. Agregá el producto **Inicio de sesión con Facebook para empresas** → **Configuraciones** → **Crear configuración**: tipo de token **Token de acceso de usuario**, permisos **ads_read** y **business_management**. Copiá el **ID de configuración**.
+3. En **Inicio de sesión con Facebook para empresas → Configuración**, en **URI de redireccionamiento de OAuth válidos**, pegá la dirección que muestra el Tracker en la marca (termina en `/api/meta/callback`).
 4. **Configuración de la app → Básica:** copiá **Identificador de la app** y **Clave secreta**.
-5. En el Tracker pegá App ID, Clave secreta e ID de configuración → **Guardar**. Listo: aparece **Conectar con Facebook**.
+5. En el Tracker: la marca → Conexiones → **Datos de la app de Meta del cliente** → pegá los tres datos → **Guardar**.
 
-Importante: mientras la app no pase la revisión de Meta, el botón funciona **solo con Facebooks que tienen un rol en la app** (administrador, desarrollador o evaluador).
-Si conecta el Facebook de la agencia que creó la app, no hay que hacer nada más. Si conecta el cliente con su Facebook, agregalo como **evaluador** en la app (Roles de la app → Roles) y que acepte la invitación.
+**Paso 2, conectar:** tocá **Conectar con Facebook** → entrá con el Facebook del cliente → **Continuar**. Vuelve sola. Si ve una sola cuenta publicitaria la conecta; si ve varias, elegís cuál.
+Si quien toca "Continuar" es el cliente desde su compu, usá **Copiar enlace para el cliente** y mandáselo: ve una pantalla de "Listo" y la marca queda conectada.
 
-## 2. App de Mercado Libre (una vez)
+La conexión de Meta dura unos 60 días. El Tracker muestra "renovar antes del…" y se renueva tocando **Volver a conectar con Facebook**.
+Como la app es del cliente y se conecta con su mismo Facebook, no hace falta ninguna revisión de Meta.
 
-Igual que con Meta: con la cuenta de la agencia sirve para todas las marcas (Ajustes de agencia); con la cuenta de la marca, se carga en la marca.
+También se puede pegar un token del cliente (por ejemplo de un usuario del sistema de su Business Manager, que no vence) en **Otra forma: pegar un token de Meta**.
 
+### Mercado Libre
+
+**Paso 1, la app de Mercado Libre del cliente (una vez, con la cuenta de Mercado Libre del cliente):**
 1. https://developers.mercadolibre.com.ar/devcenter → **Crear aplicación**. Completá nombre, descripción y logo.
-2. En **URIs de redirección** pegá la dirección que muestra el Tracker (termina en `/api/ml/callback`). **PKCE** desactivado.
+2. En **URIs de redirección** pegá la dirección que muestra el Tracker en la marca (termina en `/api/ml/callback`). **PKCE** desactivado.
 3. Permisos: **read**, **offline_access** y los temas de Usuarios, Ventas / Órdenes, Publicaciones y Envíos. Sin offline_access la conexión se corta a las 6 horas.
-4. Copiá **App ID** y **Clave secreta**, pegalos en el Tracker → **Guardar**. Listo: aparece **Conectar Mercado Libre**.
+4. Copiá **App ID** y **Clave secreta** → en el Tracker: la marca → Conexiones → **Datos de la app de Mercado Libre del cliente** → **Guardar**.
 
-## Otra forma para Meta: pegar un token
-
-Si ya tenés un token de un usuario del sistema (no vence), en la marca → Conexiones → **Otra forma: pegar un token de Meta**. Si ve una sola cuenta publicitaria, la conecta sola.
+**Paso 2, conectar:** tocá **Conectar Mercado Libre** → entrá con la cuenta del cliente → **Permitir**. Vuelve sola y se renueva sola.
 
 ## 3. Agregar una marca
 
 1. **+ Agregar marca** → nombre, país de Mercado Libre y moneda.
-2. En **Conexiones**: **Conectar con Facebook** y **Conectar Mercado Libre** (ver arriba). Trae 90 días de historia.
+2. En **Conexiones**: los dos pasos de Meta y de Mercado Libre (ver arriba). Trae 90 días de historia.
 3. En **Costos**:
    - % de impuestos, % de cuotas, otros % y costo por orden.
    - **Tipo de cambio de Meta**: si la cuenta publicitaria factura en USD, cuánto vale 1 USD en la moneda de la marca.
