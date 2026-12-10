@@ -103,7 +103,15 @@ route('PUT', '/api/brands/:id', async (req, q, p) => {
     await meta.autoAddAccounts(Number(p.id));
   }
   // Datos de las apps de Meta y Mercado Libre propias de la marca. Las claves secretas vacías no se cambian.
-  for (const f of ['meta_app_id', 'meta_config_id', 'ml_client_id']) if (typeof b[f] === 'string') db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(b[f].trim(), Number(p.id));
+  // Los ID de Meta y Mercado Libre son solo números: se sacan espacios y se avisa si pegaron otra cosa.
+  const NOMBRES = { meta_app_id: 'El App ID de Meta (Configuración de la app → Básica → Identificador de la app)', meta_config_id: 'El ID de configuración de Meta', ml_client_id: 'El App ID de Mercado Libre' };
+  for (const f of ['meta_app_id', 'meta_config_id', 'ml_client_id']) {
+    if (typeof b[f] !== 'string') continue;
+    const v = b[f].replace(/\s+/g, '');
+    if (v && !/^\d+$/.test(v)) throw Object.assign(new Error(`${NOMBRES[f]} son solo números. Revisá que hayas copiado el dato correcto.`), { status: 400 });
+    if (f === 'meta_config_id' && v && v === String(b.meta_app_id || '').replace(/\s+/g, '')) throw Object.assign(new Error('Pusiste el mismo número en App ID y en ID de configuración. El App ID está en Configuración de la app → Básica; el de configuración, en Inicio de sesión con Facebook para empresas → Configuraciones.'), { status: 400 });
+    db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(v, Number(p.id));
+  }
   for (const f of ['meta_app_secret', 'ml_client_secret']) if (typeof b[f] === 'string' && b[f].trim()) db.prepare(`UPDATE brands SET ${f} = ? WHERE id = ?`).run(b[f].trim(), Number(p.id));
   return brandOut(brandOr404(p.id));
 });
